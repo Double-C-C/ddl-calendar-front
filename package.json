@@ -19,11 +19,16 @@
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
     "format": "prettier --write src/",
-    "format:check": "prettier --check src/"
+    "format:check": "prettier --check src/",
+    "prepare": "husky"
   },
   "dependencies": {
+    "@commitlint/cli": "^20.5.0",
+    "@commitlint/config-conventional": "^20.5.0",
     "@vicons/ionicons5": "^0.13.0",
     "echarts": "^6.0.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
     "naive-ui": "^2.44.1",
     "pinia": "^3.0.4",
     "unplugin-auto-import": "^21.0.0",
@@ -57,6 +62,19 @@
     "vite": "^7.3.1",
     "vite-plugin-vue-devtools": "^8.0.7",
     "vue-tsc": "^3.2.5"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,vue}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{css,less,scss,vue}": [
+      "stylelint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md}": [
+      "prettier --write"
+    ]
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
