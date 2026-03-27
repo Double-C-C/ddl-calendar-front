@@ -1,59 +1,60 @@
 <script setup lang="ts">
-import { NButton, NDatePicker, NSelect } from 'naive-ui'
-import type { ProjectFilters } from '../type'
+import { NButton, NDatePicker, NSelect } from "naive-ui";
+import type { ProjectFilters } from "../type";
+import { ref, computed, watch } from "vue";
 
 const props = defineProps<{
-  platforms: string[]
-  types: string[]
-}>()
+  platforms: string[];
+  types: string[];
+}>();
 
 const emit = defineEmits<{
-  update: [filters: ProjectFilters]
-}>()
+  update: [filters: ProjectFilters];
+}>();
 
-const platform = ref<string | null>(null)
-const type = ref<string | null>(null)
-const dateFrom = ref<number | null>(null)
-const dateTo = ref<number | null>(null)
+const platform = ref<string | null>(null);
+const type = ref<string | null>(null);
+const dateFrom = ref<number | null>(null);
+const dateTo = ref<number | null>(null);
 
 const platformOptions = computed(() => {
   return props.platforms.map((item) => ({
     label: item,
     value: item,
-  }))
-})
+  }));
+});
 
 const typeOptions = computed(() => {
   return props.types.map((item) => ({
     label: item,
     value: item,
-  }))
-})
+  }));
+});
 
 function formatPickerValue(value: number | null) {
-  if (value === null) return ''
+  if (value === null) return "";
 
-  const date = new Date(value)
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  const date = new Date(value);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 watch([platform, type, dateFrom, dateTo], () => {
-  emit('update', {
-    platform: platform.value ?? '',
-    type: type.value ?? '',
+  emit("update", {
+    platform: platform.value ?? "",
+    type: type.value ?? "",
     dateFrom: formatPickerValue(dateFrom.value),
     dateTo: formatPickerValue(dateTo.value),
-  })
-})
+  });
+});
 
 function reset() {
-  platform.value = null
-  type.value = null
-  dateFrom.value = null
-  dateTo.value = null
+  platform.value = null;
+  type.value = null;
+  dateFrom.value = null;
+  dateTo.value = null;
 }
 </script>
 
@@ -93,7 +94,12 @@ function reset() {
       />
     </div>
 
-    <NButton quaternary @click="reset">重置</NButton>
+    <NButton
+      quaternary
+      @click="reset"
+    >
+      重置
+    </NButton>
   </div>
 </template>
 

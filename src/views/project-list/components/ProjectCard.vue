@@ -1,31 +1,35 @@
 <script setup lang="ts">
-import type { Project } from '@/api/projects'
+import type { Project } from "@/api/projects";
+import { ref, computed } from "vue";
 
-const props = defineProps<{ project: Project }>()
-const emit = defineEmits<{ click: [project: Project] }>()
+const props = defineProps<{ project: Project }>();
+const emit = defineEmits<{ click: [project: Project] }>();
 
 function deadlineClass(deadline: string) {
-  const diff = Math.ceil((new Date(deadline).getTime() - Date.now()) / 86400000)
-  if (diff <= 3) return 'deadline urgent'
-  if (diff <= 7) return 'deadline soon'
-  return 'deadline normal'
+  const diff = Math.ceil((new Date(deadline).getTime() - Date.now()) / 86400000);
+  if (diff <= 3) return "deadline urgent";
+  if (diff <= 7) return "deadline soon";
+  return "deadline normal";
 }
 
 const statusLabel: Record<string, string> = {
-  active: '进行中',
-  archived: '已归档',
-  favorite: '收藏',
-}
+  active: "进行中",
+  archived: "已归档",
+  favorite: "收藏",
+};
 
 const statusClass: Record<string, string> = {
-  active: 'status active',
-  archived: 'status archived',
-  favorite: 'status favorite',
-}
+  active: "status active",
+  archived: "status archived",
+  favorite: "status favorite",
+};
 </script>
 
 <template>
-  <article class="project-card" @click="emit('click', project)">
+  <article
+    class="project-card"
+    @click="emit('click', project)"
+  >
     <div class="card-header">
       <h3 class="project-title">{{ project.title }}</h3>
       <span :class="statusClass[project.status]">{{ statusLabel[project.status] }}</span>
@@ -34,12 +38,22 @@ const statusClass: Record<string, string> = {
     <div class="tag-row">
       <span class="tag platform">{{ project.platform }}</span>
       <span class="tag type">{{ project.type }}</span>
-      <span v-if="project.isVerbal" class="tag verbal">口头约定</span>
+      <span
+        v-if="project.isVerbal"
+        class="tag verbal"
+      >
+        口头约定
+      </span>
     </div>
 
     <div class="card-footer">
       <span :class="deadlineClass(project.deadline)">截稿：{{ project.deadline }}</span>
-      <span v-if="project.amount" class="amount">¥{{ project.amount }}</span>
+      <span
+        v-if="project.amount"
+        class="amount"
+      >
+        ¥{{ project.amount }}
+      </span>
     </div>
   </article>
 </template>
@@ -50,7 +64,9 @@ const statusClass: Record<string, string> = {
   cursor: pointer;
   background: #ffffff;
   border: 1px solid #e5e7eb;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .project-card:hover {

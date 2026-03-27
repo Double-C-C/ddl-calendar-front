@@ -1,114 +1,115 @@
 <script setup lang="ts">
-import { useProjectStore } from '@/stores/project'
-import { use } from 'echarts/core'
-import type { EChartsOption } from 'echarts'
-import { CustomChart } from 'echarts/charts'
-import { GridComponent, TooltipComponent } from 'echarts/components'
-import { CanvasRenderer } from 'echarts/renderers'
-import VChart from 'vue-echarts'
-import type { YearCell } from '../type'
+import { useProjectStore } from "@/stores/project";
+import { use } from "echarts/core";
+import type { EChartsOption } from "echarts";
+import { CustomChart } from "echarts/charts";
+import { GridComponent, TooltipComponent } from "echarts/components";
+import { CanvasRenderer } from "echarts/renderers";
+import VChart from "vue-echarts";
+import type { YearCell } from "../type";
+import { ref, computed } from "vue";
 
-use([CanvasRenderer, CustomChart, GridComponent, TooltipComponent])
+use([CanvasRenderer, CustomChart, GridComponent, TooltipComponent]);
 
 type MonthChart = {
-  label: string
-  cells: YearCell[]
-  option: EChartsOption
-}
+  label: string;
+  cells: YearCell[];
+  option: EChartsOption;
+};
 
-const emit = defineEmits<{ dayClick: [date: string] }>()
-const projectStore = useProjectStore()
+const emit = defineEmits<{ dayClick: [date: string] }>();
+const projectStore = useProjectStore();
 
-const currentYear = ref(new Date().getFullYear())
-const today = new Date()
-const todayStr = today.toISOString().slice(0, 10)
+const currentYear = ref(new Date().getFullYear());
+const today = new Date();
+const todayStr = today.toISOString().slice(0, 10);
 
 function buildDate(year: number, month: number, day: number) {
-  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 function tooltipProjects(date: string) {
-  return projectStore.getByDate(date)
+  return projectStore.getByDate(date);
 }
 
 function createMonthOption(cells: YearCell[]): EChartsOption {
   const series: any[] = [
     {
-      type: 'custom',
+      type: "custom",
       data: cells,
       silent: false,
       encode: {
-        x: 'col',
-        y: 'row',
-        tooltip: 'count',
+        x: "col",
+        y: "row",
+        tooltip: "count",
       },
       renderItem(params: unknown, api: unknown) {
-        const dataIndex = (params as { dataIndex?: number }).dataIndex ?? -1
-        const cell = cells[dataIndex]
+        const dataIndex = (params as { dataIndex?: number }).dataIndex ?? -1;
+        const cell = cells[dataIndex];
         const chartApi = api as {
-          coord: (value: [number, number]) => number[]
-          size: (value: [number, number]) => number[]
-        }
-        if (!cell) return
+          coord: (value: [number, number]) => number[];
+          size: (value: [number, number]) => number[];
+        };
+        if (!cell) return;
 
-        const [x, y] = chartApi.coord([cell.col, cell.row])
-        const [cellWidth, cellHeight] = chartApi.size([1, 1])
-        const centerX = x + cellWidth / 2
-        const centerY = y + cellHeight / 2
+        const [x, y] = chartApi.coord([cell.col, cell.row]);
+        const [cellWidth, cellHeight] = chartApi.size([1, 1]);
+        const centerX = x + cellWidth / 2;
+        const centerY = y + cellHeight / 2;
 
-        const children: any[] = []
+        const children: any[] = [];
 
         if (cell.isToday) {
           children.push({
-            type: 'circle',
+            type: "circle",
             shape: {
               cx: centerX,
               cy: centerY,
               r: Math.min(cellWidth, cellHeight) / 2 - 1,
             },
             style: {
-              fill: '#2563eb',
+              fill: "#2563eb",
             },
-          })
+          });
         }
 
         children.push({
-          type: 'text',
+          type: "text",
           style: {
             x: centerX,
             y: centerY,
             text: String(cell.day),
-            textAlign: 'center',
-            textVerticalAlign: 'middle',
-            fill: cell.isToday ? '#ffffff' : cell.count ? '#ef4444' : '#4b5563',
+            textAlign: "center",
+            textVerticalAlign: "middle",
+            fill: cell.isToday ? "#ffffff" : cell.count ? "#ef4444" : "#4b5563",
             fontSize: 12,
             fontWeight: cell.count ? 700 : 400,
           },
-        })
+        });
 
         if (cell.count) {
           children.push({
-            type: 'circle',
+            type: "circle",
             shape: {
               cx: centerX + cellWidth / 2 - 5,
               cy: centerY - cellHeight / 2 + 5,
               r: 3,
             },
             style: {
-              fill: '#ef4444',
+              fill: "#ef4444",
             },
-          })
+          });
         }
 
         return {
-          type: 'group',
+          type: "group",
           x: 0,
           y: 0,
           children,
-        }
+        };
       },
     },
-  ]
+  ];
 
   return {
     animation: false,
@@ -120,14 +121,14 @@ function createMonthOption(cells: YearCell[]): EChartsOption {
       containLabel: false,
     },
     xAxis: {
-      type: 'value',
+      type: "value",
       min: 0,
       max: 7,
       interval: 1,
       show: false,
     },
     yAxis: {
-      type: 'value',
+      type: "value",
       min: 0,
       max: 6,
       interval: 1,
@@ -135,46 +136,51 @@ function createMonthOption(cells: YearCell[]): EChartsOption {
       show: false,
     },
     tooltip: {
-      trigger: 'item',
-      backgroundColor: '#1f2937',
+      trigger: "item",
+      backgroundColor: "#1f2937",
       borderWidth: 0,
       padding: 0,
       textStyle: {
-        color: '#ffffff',
+        color: "#ffffff",
         fontSize: 12,
       },
-      extraCssText: 'border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.2);',
+      extraCssText: "border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.2);",
       formatter: (params: unknown) => {
-        const cell = (params as { data?: YearCell }).data
-        if (!cell?.count) return ''
+        const cell = (params as { data?: YearCell }).data;
+        if (!cell?.count) return "";
 
-        const projects = tooltipProjects(cell.date)
+        const projects = tooltipProjects(cell.date);
         const items = projects
-          .map((project) => `<div style="padding: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">· ${project.title}</div>`)
-          .join('')
+          .map(
+            (project) =>
+              `<div style="padding: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">· ${project.title}</div>`
+          )
+          .join("");
 
         return [
           '<div style="width: 192px; padding: 8px;">',
           `<div style="font-weight: 600; margin-bottom: 4px;">${cell.date} 截稿</div>`,
           items,
-          '</div>',
-        ].join('')
+          "</div>",
+        ].join("");
       },
     },
     series,
-  }
+  };
 }
 
 const months = computed<MonthChart[]>(() => {
-  const result: MonthChart[] = []
+  const result: MonthChart[] = [];
 
   for (let month = 0; month < 12; month++) {
-    const label = new Date(currentYear.value, month, 1).toLocaleDateString('zh-CN', { month: 'short' })
-    const daysInMonth = new Date(currentYear.value, month + 1, 0).getDate()
-    const cells: YearCell[] = []
+    const label = new Date(currentYear.value, month, 1).toLocaleDateString("zh-CN", {
+      month: "short",
+    });
+    const daysInMonth = new Date(currentYear.value, month + 1, 0).getDate();
+    const cells: YearCell[] = [];
 
     for (let day = 1; day <= daysInMonth; day++) {
-      const date = buildDate(currentYear.value, month, day)
+      const date = buildDate(currentYear.value, month, day);
       cells.push({
         col: (day - 1) % 7,
         row: Math.floor((day - 1) / 7),
@@ -182,32 +188,42 @@ const months = computed<MonthChart[]>(() => {
         day,
         isToday: date === todayStr,
         count: projectStore.deadlineCountMap[date] ?? 0,
-      })
+      });
     }
 
     result.push({
       label,
       cells,
       option: createMonthOption(cells),
-    })
+    });
   }
 
-  return result
-})
+  return result;
+});
 
 function handleChartClick(params: { data?: unknown }) {
-  const cell = params.data as YearCell | undefined
-  if (!cell?.date) return
-  emit('dayClick', cell.date)
+  const cell = params.data as YearCell | undefined;
+  if (!cell?.date) return;
+  emit("dayClick", cell.date);
 }
 </script>
 
 <template>
   <div class="year-view">
     <div class="year-toolbar">
-      <button class="year-nav-button" @click="currentYear--">&#8592; {{ currentYear - 1 }}</button>
+      <button
+        class="year-nav-button"
+        @click="currentYear--"
+      >
+        &#8592; {{ currentYear - 1 }}
+      </button>
       <span class="year-title">{{ currentYear }} 年</span>
-      <button class="year-nav-button" @click="currentYear++">{{ currentYear + 1 }} &#8594;</button>
+      <button
+        class="year-nav-button"
+        @click="currentYear++"
+      >
+        {{ currentYear + 1 }} &#8594;
+      </button>
     </div>
 
     <div class="month-grid">

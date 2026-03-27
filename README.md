@@ -6,13 +6,57 @@
 
 ## 项目架构
 
-Vite + Vue3 + Pinia + Echarts + 组件库NaiveUI/PrimeVue + 样式库 Tailwind CSS(组件库和样式库都待定)
+**前端**: Vite + Vue3 + Pinia + Echarts + NaiveUI + Tailwind CSS
 
-后端快速迭代期先用 Python Flask
+**数据获取**: Playwright
 
-数据库快速迭代期先用sqlite,因为数据体量并不大
+**桌面**: Electron 41 + electron-vite
 
-快速迭代期先使用网页开发, 后续迁移到electron
+**后端**: Python Flask (快速迭代期)
+
+**数据库**: SQLite (快速迭代期)
+
+### 目录结构
+
+```
+ddl-calendar-front/
+├── electron/                    # Electron 主进程
+│   ├── main.ts                 # 主进程入口（窗口管理、IPC）
+│   └── preload.ts              # 预加载脚本（安全桥接）
+├── src/                        # Vue 前端
+│   ├── api/                    # API 调用
+│   ├── components/             # 公共组件
+│   ├── stores/                 # Pinia 状态
+│   ├── views/                  # 页面
+│   │   ├── calendar/           # 日历视图
+│   │   ├── project-list/       # 企划列表
+│   │   └── project-detail/     # 企划详情
+│   └── types/                  # TS 类型
+├── scripts/                    # 工具脚本
+│   └── capture-response.mjs    # 接口抓取
+├── public/capture/             # 抓取数据存储
+└── electron.vite.config.ts     # Electron 配置
+```
+
+### 通信架构
+
+```
+Vue 渲染层 (UI)
+    ↓ IPC (window.electronAPI)
+Electron 主进程 (Node.js)
+    ├── 米画师抓取 (BrowserWindow)
+    └── HTTP → Python Flask
+                ├── DDL 计算
+                └── SQLite 数据库
+```
+
+**IPC 调用示例：**
+
+```ts
+// Vue 中调用
+const data = await window.electronAPI.mhsCaptureInit("https://www.mihuashi.com/login");
+const result = await window.electronAPI.backendFetch("/api/ddl");
+```
 
 ## 页面基本设计
 

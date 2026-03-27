@@ -1,55 +1,60 @@
 <script setup lang="ts">
-import { NEmpty } from 'naive-ui'
-import { useProjectStore } from '@/stores/project'
-import { useRoute, useRouter } from 'vue-router'
-import ProjectCard from './components/ProjectCard.vue'
-import ProjectFilter from './components/ProjectFilter.vue'
-import type { ProjectFilters } from './type'
+import { NEmpty } from "naive-ui";
+import { useProjectStore } from "@/stores/project";
+import { useRoute, useRouter } from "vue-router";
+import ProjectCard from "./components/ProjectCard.vue";
+import ProjectFilter from "./components/ProjectFilter.vue";
+import type { ProjectFilters } from "./type";
+import { ref, computed, onMounted, watch } from "vue";
 
-const route = useRoute()
-const router = useRouter()
-const projectStore = useProjectStore()
+const route = useRoute();
+const router = useRouter();
+const projectStore = useProjectStore();
 
-const filters = ref<ProjectFilters>({ platform: '', type: '', dateFrom: '', dateTo: '' })
+const filters = ref<ProjectFilters>({ platform: "", type: "", dateFrom: "", dateTo: "" });
 
 onMounted(() => {
   if (route.query.date) {
-    filters.value.dateFrom = route.query.date as string
-    filters.value.dateTo = route.query.date as string
+    filters.value.dateFrom = route.query.date as string;
+    filters.value.dateTo = route.query.date as string;
   }
-})
+});
 
 watch(
   () => route.query.date,
   (date) => {
     if (date) {
-      filters.value.dateFrom = date as string
-      filters.value.dateTo = date as string
-      return
+      filters.value.dateFrom = date as string;
+      filters.value.dateTo = date as string;
+      return;
     }
 
-    filters.value.dateFrom = ''
-    filters.value.dateTo = ''
+    filters.value.dateFrom = "";
+    filters.value.dateTo = "";
   }
-)
+);
 
-const platforms = computed(() => [...new Set(projectStore.activeProjects.map((project) => project.platform))])
-const types = computed(() => [...new Set(projectStore.activeProjects.map((project) => project.type))])
+const platforms = computed(() => [
+  ...new Set(projectStore.activeProjects.map((project) => project.platform)),
+]);
+const types = computed(() => [
+  ...new Set(projectStore.activeProjects.map((project) => project.type)),
+]);
 
 const filteredProjects = computed(() => {
   return projectStore.activeProjects
     .filter((project) => {
-      if (filters.value.platform && project.platform !== filters.value.platform) return false
-      if (filters.value.type && project.type !== filters.value.type) return false
-      if (filters.value.dateFrom && project.deadline < filters.value.dateFrom) return false
-      if (filters.value.dateTo && project.deadline > filters.value.dateTo) return false
-      return true
+      if (filters.value.platform && project.platform !== filters.value.platform) return false;
+      if (filters.value.type && project.type !== filters.value.type) return false;
+      if (filters.value.dateFrom && project.deadline < filters.value.dateFrom) return false;
+      if (filters.value.dateTo && project.deadline > filters.value.dateTo) return false;
+      return true;
     })
-    .sort((a, b) => a.deadline.localeCompare(b.deadline))
-})
+    .sort((a, b) => a.deadline.localeCompare(b.deadline));
+});
 
 function openProject(id: string) {
-  router.push(`/projects/${id}`)
+  router.push(`/projects/${id}`);
 }
 </script>
 
@@ -76,7 +81,10 @@ function openProject(id: string) {
       description="没有符合条件的企划"
     />
 
-    <div v-else class="project-grid">
+    <div
+      v-else
+      class="project-grid"
+    >
       <ProjectCard
         v-for="project in filteredProjects"
         :key="project.id"

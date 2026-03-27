@@ -1,3 +1,4 @@
+import { reactive } from 'vue'
 import type { ViewMode } from '@/views/calendar/type'
 
 const uiState = reactive({

@@ -1,79 +1,99 @@
 <script setup lang="ts">
-import { NButton, NEmpty, NTag } from 'naive-ui'
-import { useProjectStore } from '@/stores/project'
-import { useRoute, useRouter } from 'vue-router'
-import ProjectInfoCard from './components/ProjectInfoCard.vue'
-import type { ProjectDetailField } from './type'
+import { NButton, NEmpty, NTag } from "naive-ui";
+import { useProjectStore } from "@/stores/project";
+import { useRoute, useRouter } from "vue-router";
+import ProjectInfoCard from "./components/ProjectInfoCard.vue";
+import type { ProjectDetailField } from "./type";
+import { ref, computed, onMounted } from "vue";
 
-const route = useRoute()
-const router = useRouter()
-const projectStore = useProjectStore()
+const route = useRoute();
+const router = useRouter();
+const projectStore = useProjectStore();
 
-const project = computed(() => projectStore.getById(route.params.id as string))
+const project = computed(() => projectStore.getById(route.params.id as string));
 
 function deadlineClass(deadline: string) {
-  const diff = Math.ceil((new Date(deadline).getTime() - Date.now()) / 86400000)
-  if (diff <= 3) return 'deadline urgent'
-  if (diff <= 7) return 'deadline soon'
-  return 'deadline normal'
+  const diff = Math.ceil((new Date(deadline).getTime() - Date.now()) / 86400000);
+  if (diff <= 3) return "deadline urgent";
+  if (diff <= 7) return "deadline soon";
+  return "deadline normal";
 }
 
 const primaryFields = computed<ProjectDetailField[]>(() => {
-  if (!project.value) return []
+  if (!project.value) return [];
 
   return [
     {
-      label: '截止日期',
+      label: "截止日期",
       value: project.value.deadline,
       valueClass: deadlineClass(project.value.deadline),
     },
     {
-      label: '约定方式',
-      value: project.value.isVerbal ? '口头约定' : '正式约定',
+      label: "约定方式",
+      value: project.value.isVerbal ? "口头约定" : "正式约定",
     },
     {
-      label: '状态',
+      label: "状态",
       value: project.value.status,
     },
     {
-      label: '创建日期',
+      label: "创建日期",
       value: project.value.createdAt,
     },
-  ]
-})
+  ];
+});
 
 const secondaryFields = computed<ProjectDetailField[]>(() => {
-  if (!project.value) return []
+  if (!project.value) return [];
 
   return [
     {
-      label: '金额',
-      value: project.value.amount ? `￥${project.value.amount}` : '未填写',
+      label: "金额",
+      value: project.value.amount ? `￥${project.value.amount}` : "未填写",
     },
     {
-      label: '官方链接',
-      value: project.value.officialUrl ? '打开官方页面' : '未填写',
+      label: "官方链接",
+      value: project.value.officialUrl ? "打开官方页面" : "未填写",
       href: project.value.officialUrl,
     },
-  ]
-})
+  ];
+});
 
 function backToList() {
-  router.push('/projects')
+  router.push("/projects");
 }
 </script>
 
 <template>
   <div class="detail-view">
-    <div v-if="project" class="detail-layout">
+    <div
+      v-if="project"
+      class="detail-layout"
+    >
       <div class="detail-header">
         <div>
           <div class="detail-label">Project Tab</div>
           <h2 class="detail-title">{{ project.title }}</h2>
           <div class="detail-tags">
-            <NTag type="info" :bordered="false">{{ project.platform }}</NTag>
-            <NTag type="success" :bordered="false">{{ project.type }}</NTag>
-            <NTag v-if="project.isVerbal" type="warning" :bordered="false">口头约定</NTag>
+            <NTag
+              type="info"
+              :bordered="false"
+            >
+              {{ project.platform }}
+            </NTag>
+            <NTag
+              type="success"
+              :bordered="false"
+            >
+              {{ project.type }}
+            </NTag>
+            <NTag
+              v-if="project.isVerbal"
+              type="warning"
+              :bordered="false"
+            >
+              口头约定
+            </NTag>
           </div>
         </div>
 
@@ -81,8 +101,14 @@ function backToList() {
       </div>
 
       <div class="detail-cards">
-        <ProjectInfoCard title="关键信息" :fields="primaryFields" />
-        <ProjectInfoCard title="补充信息" :fields="secondaryFields" />
+        <ProjectInfoCard
+          title="关键信息"
+          :fields="primaryFields"
+        />
+        <ProjectInfoCard
+          title="补充信息"
+          :fields="secondaryFields"
+        />
       </div>
     </div>
 

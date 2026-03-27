@@ -1,57 +1,3 @@
-<script setup lang="ts">
-import { h } from 'vue'
-import { NButton, NCard, NEmpty, NIcon, NMenu } from 'naive-ui'
-import type { MenuOption } from 'naive-ui'
-import { CalendarOutline, ListOutline } from '@vicons/ionicons5'
-import { useProjectStore } from '@/stores/project'
-import { useRoute, useRouter } from 'vue-router'
-
-const router = useRouter()
-const route = useRoute()
-const projectStore = useProjectStore()
-
-const upcoming = computed(() => projectStore.getUpcoming(7))
-const menuValue = computed(() => (route.path === '/projects' ? 'projects' : 'calendar'))
-
-function renderCalendarIcon() {
-  return h(NIcon, { size: 16 }, { default: () => h(CalendarOutline) })
-}
-
-function renderListIcon() {
-  return h(NIcon, { size: 16 }, { default: () => h(ListOutline) })
-}
-
-const menuOptions: MenuOption[] = [
-  {
-    label: '日历',
-    key: 'calendar',
-    icon: renderCalendarIcon,
-  },
-  {
-    label: '企划列表',
-    key: 'projects',
-    icon: renderListIcon,
-  },
-]
-
-function urgencyClass(deadline: string) {
-  const diff = Math.ceil((new Date(deadline).getTime() - Date.now()) / 86400000)
-  if (diff <= 3) return 'deadline urgent'
-  return 'deadline soon'
-}
-
-function handleMenuSelect(key: string) {
-  router.push(key === 'projects' ? '/projects' : '/calendar')
-}
-
-function goToProjectList(deadline?: string) {
-  router.push({
-    path: '/projects',
-    query: deadline ? { date: deadline } : undefined,
-  })
-}
-</script>
-
 <template>
   <aside class="sidebar">
     <div class="sidebar-header">
@@ -69,7 +15,13 @@ function goToProjectList(deadline?: string) {
     <div class="sidebar-content">
       <div class="upcoming-header">
         <h2 class="section-title">近期截止</h2>
-        <NButton text size="small" @click="goToProjectList()">查看</NButton>
+        <NButton
+          text
+          size="small"
+          @click="goToProjectList()"
+        >
+          查看
+        </NButton>
       </div>
 
       <NEmpty
@@ -78,7 +30,10 @@ function goToProjectList(deadline?: string) {
         description="近 7 天没有截稿企划"
       />
 
-      <div v-else class="upcoming-list">
+      <div
+        v-else
+        class="upcoming-list"
+      >
         <NCard
           v-for="project in upcoming"
           :key="project.id"
@@ -97,6 +52,59 @@ function goToProjectList(deadline?: string) {
     </div>
   </aside>
 </template>
+<script setup lang="ts">
+import { h, computed } from "vue";
+import { NButton, NCard, NEmpty, NIcon, NMenu } from "naive-ui";
+import type { MenuOption } from "naive-ui";
+import { CalendarOutline, ListOutline } from "@vicons/ionicons5";
+import { useProjectStore } from "@/stores/project";
+import { useRoute, useRouter } from "vue-router";
+
+const router = useRouter();
+const route = useRoute();
+const projectStore = useProjectStore();
+
+const upcoming = computed(() => projectStore.getUpcoming(7));
+const menuValue = computed(() => (route.path === "/projects" ? "projects" : "calendar"));
+
+function renderCalendarIcon() {
+  return h(NIcon, { size: 16 }, { default: () => h(CalendarOutline) });
+}
+
+function renderListIcon() {
+  return h(NIcon, { size: 16 }, { default: () => h(ListOutline) });
+}
+
+const menuOptions: MenuOption[] = [
+  {
+    label: "日历",
+    key: "calendar",
+    icon: renderCalendarIcon,
+  },
+  {
+    label: "企划列表",
+    key: "projects",
+    icon: renderListIcon,
+  },
+];
+
+function urgencyClass(deadline: string) {
+  const diff = Math.ceil((new Date(deadline).getTime() - Date.now()) / 86400000);
+  if (diff <= 3) return "deadline urgent";
+  return "deadline soon";
+}
+
+function handleMenuSelect(key: string) {
+  router.push(key === "projects" ? "/projects" : "/calendar");
+}
+
+function goToProjectList(deadline?: string) {
+  router.push({
+    path: "/projects",
+    query: deadline ? { date: deadline } : undefined,
+  });
+}
+</script>
 
 <style scoped>
 .sidebar {
