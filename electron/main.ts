@@ -3,11 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { is } from "@electron-toolkit/utils";
 
-import type {
-  MhsFetchRequest,
-  MhsManualLoginOptions,
-  MhsSilentFetchOptions,
-} from "../types/mhs/playwright";
+import type { MhsFetchRequest, MhsManualLoginOptions } from "../types/mhs/playwright";
 import { fetchWithLoggedInSession, fetchWithSilentSession } from "./mhs/data-fetcher";
 import { clearSession, loginManually, readSessionStatus } from "./mhs/session";
 
@@ -107,7 +103,7 @@ ipcMain.handle("mhs:fetch-data", async (_event, options: MhsFetchRequest) => {
   return fetchWithLoggedInSession(options);
 });
 
-ipcMain.handle("mhs:fetch-data-silent", async (_event, options: MhsSilentFetchOptions) => {
+ipcMain.handle("mhs:fetch-data-silent", async (_event, options: MhsFetchRequest) => {
   return fetchWithSilentSession(options);
 });
 

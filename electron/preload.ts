@@ -6,7 +6,6 @@ import type {
   MhsLoginResult,
   MhsManualLoginOptions,
   MhsSessionStatus,
-  MhsSilentFetchOptions,
 } from "../types/mhs/playwright";
 
 contextBridge.exposeInMainWorld("electronAPI", {
@@ -19,7 +18,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   mhsFetchData: <T = unknown>(options: MhsFetchRequest): Promise<MhsFetchResponse<T>> =>
     ipcRenderer.invoke("mhs:fetch-data", options),
   // 后台保持会话, ttl三分钟
-  mhsFetchDataSilent: <T = unknown>(options: MhsSilentFetchOptions): Promise<MhsFetchResponse<T>> =>
+  mhsFetchDataSilent: <T = unknown>(options: MhsFetchRequest): Promise<MhsFetchResponse<T>> =>
     ipcRenderer.invoke("mhs:fetch-data-silent", options),
 
   mhsGetSessionStatus: (): Promise<MhsSessionStatus> => ipcRenderer.invoke("mhs:session-status"),

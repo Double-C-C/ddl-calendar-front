@@ -15,6 +15,13 @@
     <div class="sidebar-content">
       <div class="mhs-actions">
         <NButton
+          block
+          :loading="mhsLoginLoading"
+          @click="handleLoginMhs"
+        >
+          获取 MHS 登录状态
+        </NButton>
+        <NButton
           type="primary"
           block
           :loading="mhsLoading"
@@ -68,13 +75,14 @@ import { h, computed, ref } from "vue";
 import { NButton, NCard, NEmpty, NIcon, NMenu } from "naive-ui";
 import type { MenuOption } from "naive-ui";
 import { CalendarOutline, ListOutline } from "@vicons/ionicons5";
-import { fetchMhsDataSilent } from "@/api/mhs-client";
+import { fetchMhsDataSilent, loginMhsManually } from "@/api/client/mhs-client";
 import { useProjectStore } from "@/stores/project";
 import { useRoute, useRouter } from "vue-router";
 
 const router = useRouter();
 const route = useRoute();
 const projectStore = useProjectStore();
+const mhsLoginLoading = ref(false);
 const mhsLoading = ref(false);
 
 const MHS_LOGIN_URL = "https://www.mihuashi.com/login";
@@ -122,6 +130,30 @@ function goToProjectList(deadline?: string) {
   });
 }
 
+async function handleLoginMhs() {
+  if (mhsLoginLoading.value) {
+    return;
+  }
+
+  mhsLoginLoading.value = true;
+
+  try {
+    const loginResult = await loginMhsManually({
+      loginUrl: MHS_LOGIN_URL,
+      ttlMs: 3 * 60_000,
+      loginTimeoutMs: 5 * 60_000,
+      authCheckUrl: MHS_CALENDAR_API,
+      authCheckResponseIncludes: "work_relationships",
+    });
+
+    console.log("[MHS] login result", loginResult);
+  } catch (error) {
+    console.error("[MHS] login failed", error);
+  } finally {
+    mhsLoginLoading.value = false;
+  }
+}
+
 async function handleFetchMhsData() {
   if (mhsLoading.value) {
     return;
@@ -136,23 +168,16 @@ async function handleFetchMhsData() {
 
   try {
     const response = await fetchMhsDataSilent({
-      login: {
-        loginUrl: MHS_LOGIN_URL,
-        loginTimeoutMs: 5 * 60_000,
-        authCheckUrl: MHS_CALENDAR_API,
-        authCheckResponseIncludes: "work_relationships",
-      },
-      request: {
-        url: MHS_CALENDAR_API,
-        method: "GET",
-        responseType: "json",
-        timeoutMs: 15_000,
-      },
+      baseUrl: MHS_CALENDAR_API,
+      method: "GET",
+      responseType: "json",
+      timeoutMs: 15_000,
     });
 
     console.log("[MHS] deadline calendar response", response);
   } catch (error) {
     console.error("[MHS] fetch failed", error);
+    window.alert("MHS 登录状态已失效，请先重新获取登录状态。");
   } finally {
     mhsLoading.value = false;
   }
@@ -201,6 +226,9 @@ async function handleFetchMhsData() {
 }
 
 .mhs-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin-bottom: 16px;
 }
 
