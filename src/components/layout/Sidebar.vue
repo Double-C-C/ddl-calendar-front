@@ -13,6 +13,17 @@
     </div>
 
     <div class="sidebar-content">
+      <div class="mhs-actions">
+        <NButton
+          type="primary"
+          block
+          :loading="mhsLoading"
+          @click="handleFetchMhsData"
+        >
+          从 MHS 获取数据
+        </NButton>
+      </div>
+
       <div class="upcoming-header">
         <h2 class="section-title">近期截止</h2>
         <NButton
@@ -53,16 +64,22 @@
   </aside>
 </template>
 <script setup lang="ts">
-import { h, computed } from "vue";
+import { h, computed, ref } from "vue";
 import { NButton, NCard, NEmpty, NIcon, NMenu } from "naive-ui";
 import type { MenuOption } from "naive-ui";
 import { CalendarOutline, ListOutline } from "@vicons/ionicons5";
+import { fetchMhsDataSilent } from "@/api/mhs-client";
 import { useProjectStore } from "@/stores/project";
 import { useRoute, useRouter } from "vue-router";
 
 const router = useRouter();
 const route = useRoute();
 const projectStore = useProjectStore();
+const mhsLoading = ref(false);
+
+const MHS_LOGIN_URL = "https://www.mihuashi.com/login";
+const MHS_CALENDAR_API =
+  "https://www.mihuashi.com/api/v1/users/1260687/deadline_calendar/month?role=painter&date=2026-02";
 
 const upcoming = computed(() => projectStore.getUpcoming(7));
 const menuValue = computed(() => (route.path === "/projects" ? "projects" : "calendar"));
@@ -103,6 +120,42 @@ function goToProjectList(deadline?: string) {
     path: "/projects",
     query: deadline ? { date: deadline } : undefined,
   });
+}
+
+async function handleFetchMhsData() {
+  if (mhsLoading.value) {
+    return;
+  }
+
+  console.log("[MHS] runtime check", {
+    hasElectronAPI: typeof window !== "undefined" && "electronAPI" in window,
+    userAgent: navigator.userAgent,
+  });
+
+  mhsLoading.value = true;
+
+  try {
+    const response = await fetchMhsDataSilent({
+      login: {
+        loginUrl: MHS_LOGIN_URL,
+        loginTimeoutMs: 5 * 60_000,
+        authCheckUrl: MHS_CALENDAR_API,
+        authCheckResponseIncludes: "work_relationships",
+      },
+      request: {
+        url: MHS_CALENDAR_API,
+        method: "GET",
+        responseType: "json",
+        timeoutMs: 15_000,
+      },
+    });
+
+    console.log("[MHS] deadline calendar response", response);
+  } catch (error) {
+    console.error("[MHS] fetch failed", error);
+  } finally {
+    mhsLoading.value = false;
+  }
 }
 </script>
 
@@ -145,6 +198,10 @@ function goToProjectList(deadline?: string) {
   min-height: 0;
   overflow-y: auto;
   padding: 16px;
+}
+
+.mhs-actions {
+  margin-bottom: 16px;
 }
 
 .upcoming-header {

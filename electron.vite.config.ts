@@ -1,39 +1,44 @@
-import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
-import vue from '@vitejs/plugin-vue'
-import { resolve } from 'node:path'
+import { defineConfig, externalizeDepsPlugin } from "electron-vite";
+import vue from "@vitejs/plugin-vue";
+import { resolve } from "node:path";
 
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin()],
     build: {
-      outDir: 'dist-electron/main',
+      outDir: "dist-electron/main",
       rollupOptions: {
-        input: resolve(__dirname, 'electron/main.ts'),
+        external: ["playwright", "playwright-core", "chromium-bidi"],
+        input: resolve(__dirname, "electron/main.ts"),
       },
     },
   },
   preload: {
     plugins: [externalizeDepsPlugin()],
     build: {
-      outDir: 'dist-electron/preload',
+      outDir: "dist-electron/preload",
       rollupOptions: {
-        input: resolve(__dirname, 'electron/preload.ts'),
+        input: resolve(__dirname, "electron/preload.ts"),
+        output: {
+          format: "cjs",
+          entryFileNames: "preload.js",
+        },
       },
     },
   },
   renderer: {
-    root: '.',
+    root: ".",
     build: {
-      outDir: 'dist-electron/renderer',
+      outDir: "dist-electron/renderer",
       rollupOptions: {
-        input: resolve(__dirname, 'index.html'),
+        input: resolve(__dirname, "index.html"),
       },
     },
     plugins: [vue()],
     resolve: {
       alias: {
-        '@': resolve(__dirname, 'src'),
+        "@": resolve(__dirname, "src"),
       },
     },
   },
-})
+});

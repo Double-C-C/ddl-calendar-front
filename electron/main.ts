@@ -1,79 +1,129 @@
-import { app, BrowserWindow, ipcMain, session } from 'electron'
-import { join } from 'node:path'
-import { is } from '@electron-toolkit/utils'
+import { app, BrowserWindow, ipcMain } from "electron";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { is } from "@electron-toolkit/utils";
 
-let mainWindow: BrowserWindow | null = null
+import type {
+  MhsFetchRequest,
+  MhsManualLoginOptions,
+  MhsSilentFetchOptions,
+} from "../types/mhs/playwright";
+import { fetchWithLoggedInSession, fetchWithSilentSession } from "./mhs/data-fetcher";
+import { clearSession, loginManually, readSessionStatus } from "./mhs/session";
+
+let mainWindow: BrowserWindow | null = null;
+
+function resolvePreloadPath() {
+  const candidates = [
+    join(__dirname, "../preload/preload.js"),
+    join(__dirname, "../preload/preload.mjs"),
+  ];
+
+  const preloadPath = candidates.find((candidate) => existsSync(candidate));
+  if (!preloadPath) {
+    throw new Error(`Preload bundle not found. Checked: ${candidates.join(", ")}`);
+  }
+
+  return preloadPath;
+}
 
 function createWindow() {
+  const preloadPath = resolvePreloadPath();
+
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
     webPreferences: {
-      preload: join(__dirname, '../preload/preload.js'),
+      preload: preloadPath,
       contextIsolation: true,
       nodeIntegration: false,
     },
-  })
+  });
 
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  console.log("[electron] preload path:", preloadPath);
+  mainWindow.webContents.on("preload-error", (_event, preloadPath, error) => {
+    console.error("[electron] preload error:", preloadPath, error);
+  });
+
+  if (is.dev && process.env["ELECTRON_RENDERER_URL"]) {
+    mainWindow.loadURL(process.env["ELECTRON_RENDERER_URL"]);
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    mainWindow.loadFile(join(__dirname, "../renderer/index.html"));
   }
 }
 
 app.whenReady().then(() => {
-  createWindow()
+  createWindow();
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
-  })
-})
+  app.on("activate", () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
-})
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") app.quit();
+});
 
 // -------------------------------------------------------
 // IPC: 打开米画师登录窗口并抓取接口数据
 // -------------------------------------------------------
-ipcMain.handle('mhs:capture-init', async (_event, targetUrl: string) => {
-  return new Promise((resolve, reject) => {
+ipcMain.handle("mhs:capture-init", async (_event, targetUrl: string) => {
+  return new Promise((resolve) => {
     const captureWin = new BrowserWindow({
       width: 1200,
       height: 800,
       webPreferences: { contextIsolation: true },
-    })
+    });
 
-    const captured: Record<string, unknown>[] = []
+    const captured: Record<string, unknown>[] = [];
 
     // 拦截米画师 API 响应
     captureWin.webContents.session.webRequest.onCompleted(
-      { urls: ['*://mihuashi.com/api/*', '*://*.mihuashi.com/api/*'] },
+      { urls: ["*://mihuashi.com/api/*", "*://*.mihuashi.com/api/*"] },
       (details) => {
         captured.push({
           url: details.url,
           statusCode: details.statusCode,
           method: details.method,
           timestamp: new Date().toISOString(),
-        })
-      },
-    )
+        });
+      }
+    );
 
-    captureWin.loadURL(targetUrl)
+    captureWin.loadURL(targetUrl);
 
     // 用户关闭窗口时返回抓取结果
-    captureWin.on('closed', () => {
-      resolve(captured)
-    })
-  })
-})
+    captureWin.on("closed", () => {
+      resolve(captured);
+    });
+  });
+});
+
+ipcMain.handle("mhs:login-manual", async (_event, options: MhsManualLoginOptions) => {
+  return loginManually(options);
+});
+
+ipcMain.handle("mhs:fetch-data", async (_event, options: MhsFetchRequest) => {
+  return fetchWithLoggedInSession(options);
+});
+
+ipcMain.handle("mhs:fetch-data-silent", async (_event, options: MhsSilentFetchOptions) => {
+  return fetchWithSilentSession(options);
+});
+
+ipcMain.handle("mhs:session-status", async () => {
+  return readSessionStatus();
+});
+
+ipcMain.handle("mhs:clear-session", async () => {
+  await clearSession();
+});
 
 // -------------------------------------------------------
 // IPC: 调用 Python 后端
 // -------------------------------------------------------
-ipcMain.handle('backend:fetch', async (_event, path: string, options?: RequestInit) => {
-  const base = process.env['BACKEND_URL'] ?? 'http://localhost:8000'
-  const res = await fetch(`${base}${path}`, options)
-  return res.json()
-})
+ipcMain.handle("backend:fetch", async (_event, path: string, options?: RequestInit) => {
+  const base = process.env["BACKEND_URL"] ?? "http://localhost:8000";
+  const res = await fetch(`${base}${path}`, options);
+  return res.json();
+});

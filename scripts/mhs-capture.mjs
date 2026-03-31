@@ -22,7 +22,7 @@ function urlToFileName(url) {
     const slug = pathname
       .replace(/\/+/g, "_")
       .replace(/^_|_$/g, "")
-      .replace(/[^a-zA-Z0-9_\-]/g, "-");
+      .replace(/[^a-zA-Z0-9_-]/g, "-");
     return (slug || "index") + ".json";
   } catch {
     return "unknown.json";
