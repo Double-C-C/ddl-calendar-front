@@ -2,7 +2,7 @@
  * @description 接口返回的真实数据结构
  */
 
-import type { ProgressStatus, WorkRelationship } from "./type";
+import type { MhsUserInfo, ProgressStatus, WorkRelationship } from "./type";
 
 // DDl 日历接口
 export interface DeadlineCalendarData {
@@ -12,4 +12,8 @@ export interface DeadlineCalendarData {
   progress: {
     [key: string]: ProgressStatus;
   };
+}
+
+export interface MhsUserSessionData {
+  currentUser: MhsUserInfo;
 }

@@ -7,7 +7,6 @@
  */
 export interface MhsUserInfo {
   id: number;
-  mhs_user_id: number;
   name: string;
   avatar_url: string;
   role: "employer" | "painter" | string;

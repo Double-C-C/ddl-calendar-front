@@ -70,14 +70,17 @@
     </div>
   </aside>
 </template>
+
 <script setup lang="ts">
-import { h, computed, ref } from "vue";
+import { computed, h, ref } from "vue";
 import { NButton, NCard, NEmpty, NIcon, NMenu } from "naive-ui";
 import type { MenuOption } from "naive-ui";
 import { CalendarOutline, ListOutline } from "@vicons/ionicons5";
-import { fetchMhsDataSilent, loginMhsManually } from "@/api/client/mhs-client";
-import { useProjectStore } from "@/stores/project";
 import { useRoute, useRouter } from "vue-router";
+
+import { loginMhsManually } from "@/api/client/mhs-client";
+import { getDeadLineCalendarData, refreshMhsUserSession } from "@/api/mhs-api";
+import { useProjectStore } from "@/stores/project";
 
 const router = useRouter();
 const route = useRoute();
@@ -147,6 +150,9 @@ async function handleLoginMhs() {
     });
 
     console.log("[MHS] login result", loginResult);
+
+    const userInfo = await refreshMhsUserSession();
+    console.log("[MHS] user session", userInfo);
   } catch (error) {
     console.error("[MHS] login failed", error);
   } finally {
@@ -167,13 +173,7 @@ async function handleFetchMhsData() {
   mhsLoading.value = true;
 
   try {
-    const response = await fetchMhsDataSilent({
-      baseUrl: MHS_CALENDAR_API,
-      method: "GET",
-      responseType: "json",
-      timeoutMs: 15_000,
-    });
-
+    const response = await getDeadLineCalendarData({});
     console.log("[MHS] deadline calendar response", response);
   } catch (error) {
     console.error("[MHS] fetch failed", error);

@@ -28,7 +28,7 @@ export interface BrowserLoginResult {
 
 export interface BrowserFetchRequest {
   baseUrl: string;
-  method?: string;
+  method?: "get" | "post" | "put" | "delete" | "options" | string;
   headers?: Record<string, string>;
   query?: Record<string, string | number | boolean | null | undefined>;
   body?: unknown;

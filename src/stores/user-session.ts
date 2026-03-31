@@ -2,7 +2,8 @@
  * @description 用户会话状态存储
  */
 
-export type PlatformKey = "mihuashi" | "huajia";
+import { defineStore } from "pinia";
+export type PlatformKey = "mhs" | "huajia" | string;
 
 // 会话简单类型定义
 interface PlatformUserInfo {
