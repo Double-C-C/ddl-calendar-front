@@ -6,7 +6,6 @@
 // 忽略 node_modules 下的所有文件
 **/node_modules
 **/dist
-**/dist-electron
 **/mock
 **/public 
 **/tests

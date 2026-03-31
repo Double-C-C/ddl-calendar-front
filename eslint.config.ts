@@ -21,6 +21,7 @@ export default defineConfigWithVueTs(
 
   globalIgnores([
     "**/dist/**",
+    "**/dist-electron/**",
     "**/dist-ssr/**",
     "**/coverage/**",
     "**/assets/**",
