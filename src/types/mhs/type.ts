@@ -46,7 +46,7 @@ export interface ProjectPhase {
   name: string; // eg.支付保证金
   deposit_percent: number; // 完成度 100%
 }
-export interface hireRelationship {
+export interface HireRelationship {
   id: number; // 数据库主键
   project_id: number; // 项目id 外键
   times: number;
@@ -65,12 +65,25 @@ export interface hireRelationship {
   exited_at: string;
   painter_remark: string; // 画师对项目的备注
   is_staring: boolean; // 项目是否收藏
-  has_disputes: boolean;
+  has_disputes: boolean; // 是否有纠纷
   has_todos: boolean;
   remuneration: number;
   now_phase: ProjectPhase; // 现在的阶段
   project: Project; // 企划结构体
   employer: MhsUserInfo; // 企划方用户结构
+}
+
+export interface HireRelationshipDetailed extends HireRelationship {
+  need_employer_comment: boolean;
+  need_painter_comment: boolean;
+  dispute_id: number | null;
+  total_progress: number; // 总共阶段数量
+  artist: MhsUserInfo;
+  phases: ProjectPhase[];
+  need_dispute_feedback: boolean; // 是否需要试稿
+  todos: {
+    [key: string]: string | null;
+  };
 }
 
 /**

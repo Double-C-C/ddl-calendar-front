@@ -2,7 +2,7 @@
  * @description 接口返回的真实数据结构
  */
 
-import type { MhsUserInfo, ProgressStatus, WorkRelationship } from "./type";
+import type { HireRelationship, MhsUserInfo, ProgressStatus, WorkRelationship } from "./type";
 
 // DDl 日历接口
 export interface DeadlineCalendarData {
@@ -14,6 +14,12 @@ export interface DeadlineCalendarData {
   };
 }
 
+// HireR返回体
+export interface HireRelationShipData {
+  total_pages: number;
+  hire_relationships: HireRelationship[];
+}
+// session 返回体
 export interface MhsUserSessionData {
-  currentUser: MhsUserInfo;
+  current_user: MhsUserInfo;
 }

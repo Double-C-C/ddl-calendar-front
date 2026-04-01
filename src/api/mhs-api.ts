@@ -1,5 +1,9 @@
 import type { MhsFetchResponse } from "../../types/mhs/playwright";
-import type { DeadlineCalendarData, MhsUserSessionData } from "@/types/mhs/response-type";
+import {
+  type HireRelationShipData,
+  type DeadlineCalendarData,
+  type MhsUserSessionData,
+} from "@/types/mhs/response-type";
 import type { MhsUserInfo } from "@/types/mhs/type";
 
 import { useUserSessionStore } from "@/stores/user-session";
@@ -31,9 +35,12 @@ export function getUserSession(): Promise<MhsFetchResponse<MhsUserSessionData>> 
 // 刷新用户会话
 export async function refreshMhsUserSession(): Promise<MhsUserInfo> {
   const response = await getUserSession();
+  console.log(response);
   const payload = response.data;
   const userInfo =
-    payload && typeof payload === "object" && "currentUser" in payload ? payload.currentUser : null;
+    payload && typeof payload === "object" && "current_user" in payload
+      ? payload.current_user
+      : null;
 
   if (!response.ok || !userInfo || typeof userInfo !== "object") {
     throw new Error("Failed to fetch MHS user session.");
@@ -51,6 +58,11 @@ export async function refreshMhsUserSession(): Promise<MhsUserInfo> {
   return userInfo;
 }
 
+/**
+ * @description 获取截稿月历
+ * @param params
+ * @returns
+ */
 export function getDeadLineCalendarData(params: {
   role?: "painter" | "employer" | string;
   date?: string;
@@ -66,6 +78,34 @@ export function getDeadLineCalendarData(params: {
       role,
       date,
     },
+    responseType: "json",
+    timeoutMs: 15_000,
+  });
+}
+
+/**
+ * @description 获取进行中企划列表
+ * @param params
+ * @returns
+ */
+export function getHireRelationshipData(
+  params: {
+    page?: number;
+    type?: "pending" | "running" | "completed" | "interrupted";
+    order?: 1 | 2 | 3;
+    only_paid?: boolean;
+  } = {
+    page: 1,
+    type: "running",
+    order: 1,
+    only_paid: false,
+  }
+) {
+  const userId = requireMhsUserId();
+  return fetchMhsDataSilent<HireRelationShipData>({
+    baseUrl: `${MHS_BASE_URL}/users/${userId}/dashboard/hire_relationships`,
+    method: "get",
+    query: params,
     responseType: "json",
     timeoutMs: 15_000,
   });

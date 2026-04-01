@@ -45,7 +45,7 @@
       <NEmpty
         v-if="upcoming.length === 0"
         class="upcoming-empty"
-        description="近 7 天没有截稿企划"
+        description="近 7 天没有截止企划"
       />
 
       <div
@@ -79,8 +79,11 @@ import { CalendarOutline, ListOutline } from "@vicons/ionicons5";
 import { useRoute, useRouter } from "vue-router";
 
 import { loginMhsManually } from "@/api/client/mhs-client";
-import { getDeadLineCalendarData, refreshMhsUserSession } from "@/api/mhs-api";
+import { getHireRelationshipData, refreshMhsUserSession } from "@/api/mhs-api";
 import { useProjectStore } from "@/stores/project";
+import type { HireRelationShipData } from "@/types/mhs/response-type";
+import type { HireRelationship } from "@/types/mhs/type";
+import { fetchAllPages } from "@/utils/page-utils";
 
 const router = useRouter();
 const route = useRoute();
@@ -173,8 +176,21 @@ async function handleFetchMhsData() {
   mhsLoading.value = true;
 
   try {
-    const response = await getDeadLineCalendarData({});
-    console.log("[MHS] deadline calendar response", response);
+    const page2Response = await getHireRelationshipData({ page: 2 });
+    console.log("[MHS] hire relationships page 2", page2Response);
+
+    const allHireRelationships = await fetchAllPages<HireRelationship, HireRelationShipData>(
+      getHireRelationshipData,
+      (response) => response.hire_relationships,
+      (response) => response.total_pages,
+      {
+        type: "running",
+        order: 1,
+        only_paid: false,
+      }
+    );
+
+    console.log("[MHS] all hire relationships", allHireRelationships);
   } catch (error) {
     console.error("[MHS] fetch failed", error);
     window.alert("MHS 登录状态已失效，请先重新获取登录状态。");
