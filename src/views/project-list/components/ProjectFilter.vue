@@ -17,6 +17,9 @@ const type = ref<string | null>(null);
 const dateFrom = ref<number | null>(null);
 const dateTo = ref<number | null>(null);
 
+/**
+ * @description 选择平台
+ */
 const platformOptions = computed(() => {
   return props.platforms.map((item) => ({
     label: item,
@@ -64,7 +67,7 @@ function reset() {
       v-model:value="platform"
       class="filter-select"
       :options="platformOptions"
-      placeholder="全部平台"
+      placeholder="全部来源"
       clearable
     />
 
@@ -72,7 +75,7 @@ function reset() {
       v-model:value="type"
       class="filter-select"
       :options="typeOptions"
-      placeholder="全部类型"
+      placeholder="付款情况"
       clearable
     />
 
@@ -110,7 +113,7 @@ function reset() {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: #ffffff;
+  background: #fff;
   border: 1px solid #e5e7eb;
 }
 

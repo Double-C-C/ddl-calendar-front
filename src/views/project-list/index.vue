@@ -1,18 +1,78 @@
 <script setup lang="ts">
 import { NEmpty } from "naive-ui";
-import { useProjectStore } from "@/stores/project";
 import { useRoute, useRouter } from "vue-router";
 import ProjectCard from "./components/ProjectCard.vue";
 import ProjectFilter from "./components/ProjectFilter.vue";
-import type { ProjectFilters } from "./type";
+import type { ProjectCardData, ProjectFilters } from "./type";
 import { ref, computed, onMounted, watch } from "vue";
+import { getHireRelationshipData } from "@/api/mhs-api";
+import type { HireRelationship } from "@/types/mhs/type";
 
 const route = useRoute();
 const router = useRouter();
-const projectStore = useProjectStore();
+const isLoading = ref(false);
+const hireRealtionshipData = ref<HireRelationship[]>([]);
+// 不太推荐all, 完成单数多的话, 会导致数据很冗余
+const activeType = ref<"pending" | "running" | "completed" | "interrupted" | "all">("running");
+const activeOrder = ref<1 | 2 | 3>(1);
+const isOnlyPaid = ref(false);
 
 const filters = ref<ProjectFilters>({ platform: "", type: "", dateFrom: "", dateTo: "" });
 
+/**
+ * @description 企划筛选条件表单 - 一级搜索 : 支付情况 升降排序 企划状态
+ * @param payType 支付类型
+ */
+const filterForm = ref({
+  state: "",
+  order: 1,
+  pay_type: "",
+});
+
+const page = ref({
+  current: 1,
+  total: 0,
+});
+
+function mapHireRelationshipToCard(item: HireRelationship): ProjectCardData {
+  return {
+    id: String(item.project.id),
+    title: item.project.name,
+    platform: item.project.art_category || "未分类",
+    type:
+      item.pay_type === "full"
+        ? "全款"
+        : item.pay_type === "phase"
+          ? "分段"
+          : item.pay_type || "未支付",
+    deadline: item.deadline,
+    isStarred: item.is_staring,
+    amount: item.total_price || item.remuneration || null,
+    status:
+      item.state === "pending" ||
+      item.state === "running" ||
+      item.state === "completed" ||
+      item.state === "interrupted"
+        ? item.state
+        : "running",
+    createdAt: item.created_at,
+  };
+}
+
+function isHireRelationshipData(
+  value: unknown
+): value is { hire_relationships: HireRelationship[]; total_pages: number } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "hire_relationships" in value &&
+    "total_pages" in value
+  );
+}
+
+function handleFilterUpdate(nextFilters: ProjectFilters) {
+  filters.value = nextFilters;
+}
 onMounted(() => {
   if (route.query.date) {
     filters.value.dateFrom = route.query.date as string;
@@ -34,15 +94,16 @@ watch(
   }
 );
 
-const platforms = computed(() => [
-  ...new Set(projectStore.activeProjects.map((project) => project.platform)),
-]);
-const types = computed(() => [
-  ...new Set(projectStore.activeProjects.map((project) => project.type)),
-]);
+const projectCards = computed(() => hireRealtionshipData.value.map(mapHireRelationshipToCard));
 
+const platforms = computed(() => [
+  ...new Set(projectCards.value.map((project) => project.platform)),
+]);
+const types = computed(() => [...new Set(projectCards.value.map((project) => project.type))]);
+
+// 数据前端本地过滤
 const filteredProjects = computed(() => {
-  return projectStore.activeProjects
+  return projectCards.value
     .filter((project) => {
       if (filters.value.platform && project.platform !== filters.value.platform) return false;
       if (filters.value.type && project.type !== filters.value.type) return false;
@@ -56,6 +117,52 @@ const filteredProjects = computed(() => {
 function openProject(id: string) {
   router.push(`/projects/${id}`);
 }
+
+// 获取企划列表,默认进行中
+async function fetchData(params: {
+  page?: number;
+  type?: "pending" | "running" | "completed" | "interrupted";
+  order?: 1 | 2 | 3;
+  only_paid?: boolean;
+}) {
+  isLoading.value = true;
+
+  try {
+    const response = await getHireRelationshipData(params);
+    if (isHireRelationshipData(response.data)) {
+      hireRealtionshipData.value = response.data.hire_relationships || [];
+      page.value.total = response.data.total_pages;
+    } else {
+      console.log("[MHS] 获取到的数据不是一个合法的数组/结构体: " + typeof response.data);
+    }
+  } catch (error) {
+    console.log("[MHS] 获取企划列表失败, ", error);
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+// 构造请求参数
+function buildRequestParams() {
+  const params: {
+    page?: number;
+    type?: "pending" | "running" | "completed" | "interrupted";
+    order?: 1 | 2 | 3;
+    only_paid?: boolean;
+  } = {};
+
+  params.page = page.value.current;
+  if (activeType.value !== "all") {
+    params.type = activeType.value;
+  }
+  params.order = activeOrder.value;
+  params.only_paid = isOnlyPaid.value;
+  return params;
+}
+
+onMounted(() => {
+  fetchData(buildRequestParams());
+});
 </script>
 
 <template>
@@ -72,7 +179,7 @@ function openProject(id: string) {
       class="filter-panel"
       :platforms="platforms"
       :types="types"
-      @update="(nextFilters) => (filters = nextFilters)"
+      @update="handleFilterUpdate"
     />
 
     <NEmpty
@@ -133,7 +240,7 @@ function openProject(id: string) {
 
 .empty-panel {
   padding: 64px 0;
-  background: #ffffff;
+  background: #fff;
   border: 1px dashed #d1d5db;
 }
 

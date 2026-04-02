@@ -100,7 +100,7 @@ export function getHireRelationshipData(
     order: 1,
     only_paid: false,
   }
-) {
+): Promise<MhsFetchResponse<HireRelationShipData>> {
   const userId = requireMhsUserId();
   return fetchMhsDataSilent<HireRelationShipData>({
     baseUrl: `${MHS_BASE_URL}/users/${userId}/dashboard/hire_relationships`,
