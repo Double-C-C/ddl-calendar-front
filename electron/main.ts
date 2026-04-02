@@ -28,8 +28,8 @@ function createWindow() {
   const preloadPath = resolvePreloadPath();
 
   mainWindow = new BrowserWindow({
-    width: 1400,
-    height: 900,
+    width: 800,
+    height: 500,
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,

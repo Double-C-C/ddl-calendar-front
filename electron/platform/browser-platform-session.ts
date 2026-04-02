@@ -316,7 +316,6 @@ export class BrowserPlatformSession {
     this.state.workerPage = null;
 
     await this.ensureWorkerPage(seedUrl);
-    await this.persistCurrentSession();
   }
 
   private async persistCurrentSession() {
@@ -493,6 +492,7 @@ export class BrowserPlatformSession {
     await this.promoteAuthenticatedSession(loginPage.url());
 
     this.scheduleExpiry(this.state.ttlMs);
+    await this.persistCurrentSession();
 
     return {
       reused: false,
