@@ -104,13 +104,12 @@ export class BrowserPlatformFetcher {
   async fetchWithExistingSession<T = unknown>(
     request: BrowserFetchRequest
   ): Promise<BrowserFetchResponse<T>> {
-    // 去掉session预检查
-    // const status = this.session.readSessionStatus();
-    // if (!status.authenticated) {
-    //   throw new Error(
-    //     `${this.platformLabel} login session expired. Please refresh the login session.`
-    //   );
-    // }
+    const status = this.session.readSessionStatus();
+    if (!status.authenticated) {
+      throw new Error(
+        `${this.platformLabel} login session expired. Please refresh the login session.`
+      );
+    }
 
     return this.fetchWithLoggedInSession<T>(request);
   }

@@ -5,7 +5,6 @@ import { is } from "@electron-toolkit/utils";
 
 import type { MhsFetchRequest, MhsManualLoginOptions } from "../types/mhs/playwright";
 import { fetchWithLoggedInSession, fetchWithSilentSession } from "./mhs/data-fetcher";
-import { clearMhsUserSessionSnapshot, writeMhsUserSessionSnapshot } from "./mhs/user-session-cache";
 import { clearSession, loginManually, readSessionStatus } from "./mhs/session";
 
 let mainWindow: BrowserWindow | null = null;
@@ -28,8 +27,8 @@ function createWindow() {
   const preloadPath = resolvePreloadPath();
 
   mainWindow = new BrowserWindow({
-    width: 800,
-    height: 500,
+    width: 1400,
+    height: 900,
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
@@ -112,13 +111,8 @@ ipcMain.handle("mhs:session-status", async () => {
   return readSessionStatus();
 });
 
-ipcMain.handle("mhs:write-user-session", async (_event, payload: unknown) => {
-  writeMhsUserSessionSnapshot(payload);
-});
-
 ipcMain.handle("mhs:clear-session", async () => {
   await clearSession();
-  clearMhsUserSessionSnapshot();
 });
 
 // -------------------------------------------------------

@@ -12,7 +12,6 @@ interface ElectronApi {
   mhsFetchData: <T = unknown>(options: MhsFetchRequest) => Promise<MhsFetchResponse<T>>;
   mhsFetchDataSilent: <T = unknown>(options: MhsFetchRequest) => Promise<MhsFetchResponse<T>>;
   mhsGetSessionStatus: () => Promise<MhsSessionStatus>;
-  mhsWriteUserSession: (payload: unknown) => Promise<void>;
   mhsClearSession: () => Promise<void>;
   backendFetch: (path: string, options?: RequestInit) => Promise<unknown>;
 }
