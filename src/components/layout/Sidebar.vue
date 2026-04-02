@@ -146,7 +146,7 @@ async function handleLoginMhs() {
   try {
     const loginResult = await loginMhsManually({
       loginUrl: MHS_LOGIN_URL,
-      ttlMs: 3 * 60_000,
+      ttlMs: 24 * 60 * 60_000,
       loginTimeoutMs: 5 * 60_000,
       authCheckUrl: MHS_CALENDAR_API,
       authCheckResponseIncludes: "work_relationships",
@@ -176,7 +176,12 @@ async function handleFetchMhsData() {
   mhsLoading.value = true;
 
   try {
-    const page2Response = await getHireRelationshipData({ page: 2 });
+    const page2Response = await getHireRelationshipData({
+      page: 2,
+      type: "running",
+      only_paid: false,
+      order: 1,
+    });
     console.log("[MHS] hire relationships page 2", page2Response);
 
     const allHireRelationships = await fetchAllPages<HireRelationship, HireRelationShipData>(

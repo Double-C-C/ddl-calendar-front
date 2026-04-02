@@ -8,7 +8,7 @@ import type { MhsUserInfo } from "@/types/mhs/type";
 
 import { useUserSessionStore } from "@/stores/user-session";
 
-import { fetchMhsDataSilent } from "./client/mhs-client";
+import { fetchMhsDataSilent, writeMhsUserSession } from "./client/mhs-client";
 
 const MHS_BASE_URL = "https://www.mihuashi.com/api/v1";
 
@@ -35,7 +35,6 @@ export function getUserSession(): Promise<MhsFetchResponse<MhsUserSessionData>> 
 // 刷新用户会话
 export async function refreshMhsUserSession(): Promise<MhsUserInfo> {
   const response = await getUserSession();
-  console.log(response);
   const payload = response.data;
   const userInfo =
     payload && typeof payload === "object" && "current_user" in payload
@@ -54,6 +53,7 @@ export async function refreshMhsUserSession(): Promise<MhsUserInfo> {
     role: userInfo.role,
     fetchedAt: new Date().toISOString(),
   });
+  await writeMhsUserSession(payload);
 
   return userInfo;
 }

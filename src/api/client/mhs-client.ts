@@ -35,4 +35,6 @@ export const fetchMhsData = <T = unknown>(options: MhsFetchRequest) =>
 export const fetchMhsDataSilent = <T = unknown>(options: MhsFetchRequest) =>
   mhsClient.fetchDataSilent<T>(options);
 export const getMhsSessionStatus = () => mhsClient.getSessionStatus();
+export const writeMhsUserSession = (payload: unknown) =>
+  requireElectronApi().mhsWriteUserSession(payload);
 export const clearMhsSession = () => mhsClient.clearSession();

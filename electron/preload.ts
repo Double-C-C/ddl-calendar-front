@@ -23,6 +23,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
   mhsGetSessionStatus: (): Promise<MhsSessionStatus> => ipcRenderer.invoke("mhs:session-status"),
 
+  mhsWriteUserSession: (payload: unknown): Promise<void> =>
+    ipcRenderer.invoke("mhs:write-user-session", payload),
+
   mhsClearSession: (): Promise<void> => ipcRenderer.invoke("mhs:clear-session"),
 
   // 调用 Python 后端

@@ -1,4 +1,7 @@
-import type { Browser, BrowserContext, Page } from "playwright";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { app } from "electron";
+import type { Browser, BrowserContext, Page, StorageState } from "playwright";
 import { chromium } from "playwright";
 
 import type {
@@ -8,9 +11,18 @@ import type {
   BrowserSessionValidationOptions,
 } from "../../types/platform/browser-platform";
 
-const DEFAULT_TTL_MS = 60_000;
+const DEFAULT_TTL_MS = 24 * 60 * 60_000;
 const DEFAULT_LOGIN_TIMEOUT_MS = 5 * 60_000;
 const VERIFY_POLL_INTERVAL_MS = 500;
+
+interface PersistedSessionSnapshot {
+  loginUrl: string;
+  origin: string;
+  ttlMs: number;
+  expiresAt: number;
+  storageState: StorageState;
+  savedAt: string;
+}
 
 /**
  * @description 会话状态 类型定义
@@ -62,6 +74,10 @@ export class BrowserPlatformSession {
     }
 
     if (!this.isSessionAlive()) {
+      await this.restorePersistedSession().catch(() => undefined);
+    }
+
+    if (!this.isSessionAlive()) {
       throw new Error(`${this.platformLabel} login session is missing or expired.`);
     }
 
@@ -109,6 +125,46 @@ export class BrowserPlatformSession {
     this.state.cleanupTimer = null;
   }
 
+  private resolveSnapshotFilePath() {
+    const dirPath = path.join(app.getPath("userData"), "session-cache");
+    mkdirSync(dirPath, { recursive: true });
+
+    return path.join(dirPath, `${this.platformLabel.toLowerCase()}-storage-state.json`);
+  }
+
+  private readPersistedSnapshot(): PersistedSessionSnapshot | null {
+    try {
+      const raw = readFileSync(this.resolveSnapshotFilePath(), "utf-8");
+      return JSON.parse(raw) as PersistedSessionSnapshot;
+    } catch {
+      return null;
+    }
+  }
+
+  private writePersistedSnapshot(snapshot: PersistedSessionSnapshot) {
+    writeFileSync(this.resolveSnapshotFilePath(), JSON.stringify(snapshot, null, 2), "utf-8");
+  }
+
+  private clearPersistedSnapshot() {
+    rmSync(this.resolveSnapshotFilePath(), { force: true });
+  }
+
+  private scheduleExpiryAt(expiresAt: number) {
+    this.clearCleanupTimer();
+
+    const remainingMs = expiresAt - Date.now();
+    if (remainingMs <= 0) {
+      this.state.expiresAt = null;
+      void this.teardownSession();
+      return;
+    }
+
+    this.state.expiresAt = expiresAt;
+    this.state.cleanupTimer = setTimeout(() => {
+      void this.teardownSession();
+    }, remainingMs);
+  }
+
   private async teardownSession() {
     this.clearCleanupTimer();
 
@@ -124,6 +180,7 @@ export class BrowserPlatformSession {
     this.state.loginUrl = null;
     this.state.origin = null;
     this.state.expiresAt = null;
+    this.clearPersistedSnapshot();
 
     await Promise.allSettled([
       loginBrowser?.close().catch(() => undefined),
@@ -140,12 +197,7 @@ export class BrowserPlatformSession {
   }
 
   private scheduleExpiry(ttlMs: number) {
-    this.clearCleanupTimer();
-
-    this.state.expiresAt = Date.now() + ttlMs;
-    this.state.cleanupTimer = setTimeout(() => {
-      void this.teardownSession();
-    }, ttlMs);
+    this.scheduleExpiryAt(Date.now() + ttlMs);
   }
 
   private getSessionStatus(): BrowserSessionStatus {
@@ -264,6 +316,80 @@ export class BrowserPlatformSession {
     this.state.workerPage = null;
 
     await this.ensureWorkerPage(seedUrl);
+    await this.persistCurrentSession();
+  }
+
+  private async persistCurrentSession() {
+    if (
+      !this.state.workerContext ||
+      !this.state.loginUrl ||
+      !this.state.origin ||
+      !this.state.expiresAt
+    ) {
+      return;
+    }
+
+    const storageState = await this.state.workerContext.storageState();
+    this.writePersistedSnapshot({
+      loginUrl: this.state.loginUrl,
+      origin: this.state.origin,
+      ttlMs: this.state.ttlMs,
+      expiresAt: this.state.expiresAt,
+      storageState,
+      savedAt: new Date().toISOString(),
+    });
+  }
+
+  private async restorePersistedSession(expectedOrigin?: string) {
+    const snapshot = this.readPersistedSnapshot();
+    if (!snapshot) {
+      return false;
+    }
+
+    if (snapshot.expiresAt <= Date.now()) {
+      this.clearPersistedSnapshot();
+      return false;
+    }
+
+    if (expectedOrigin && snapshot.origin !== expectedOrigin) {
+      return false;
+    }
+
+    if (this.state.workerBrowser || this.state.loginBrowser) {
+      await this.teardownSession();
+    }
+
+    const workerBrowser = await chromium.launch({
+      headless: true,
+    });
+    const workerContext = await workerBrowser.newContext({
+      storageState: snapshot.storageState,
+      viewport: { width: 1440, height: 960 },
+    });
+
+    workerBrowser.on("disconnected", () => {
+      this.clearCleanupTimer();
+      this.state.workerBrowser = null;
+      this.state.workerContext = null;
+      this.state.workerPage = null;
+      this.state.loginUrl = null;
+      this.state.origin = null;
+      this.state.expiresAt = null;
+    });
+
+    this.state.loginBrowser = null;
+    this.state.loginContext = null;
+    this.state.loginPage = null;
+    this.state.workerBrowser = workerBrowser;
+    this.state.workerContext = workerContext;
+    this.state.workerPage = null;
+    this.state.loginUrl = snapshot.loginUrl;
+    this.state.origin = snapshot.origin;
+    this.state.ttlMs = snapshot.ttlMs;
+    this.scheduleExpiryAt(snapshot.expiresAt);
+
+    await this.ensureWorkerPage(snapshot.origin);
+    return true;
   }
 
   private async verifyAuthenticated(
@@ -344,6 +470,14 @@ export class BrowserPlatformSession {
   private async runManualLogin(options: BrowserManualLoginOptions): Promise<BrowserLoginResult> {
     const nextOrigin = this.resolveOrigin(options.loginUrl);
     if (this.isSessionAlive() && this.state.origin === nextOrigin) {
+      return {
+        reused: true,
+        status: this.getSessionStatus(),
+      };
+    }
+
+    const restored = await this.restorePersistedSession(nextOrigin).catch(() => false);
+    if (restored && this.isSessionAlive()) {
       return {
         reused: true,
         status: this.getSessionStatus(),
