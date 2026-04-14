@@ -7,6 +7,11 @@ import type { MhsFetchRequest, MhsManualLoginOptions } from "../types/mhs/playwr
 import { fetchWithLoggedInSession, fetchWithSilentSession } from "./mhs/data-fetcher";
 import { clearMhsUserSessionSnapshot, writeMhsUserSessionSnapshot } from "./mhs/user-session-cache";
 import { clearSession, loginManually, readSessionStatus } from "./mhs/session";
+import { getDb } from "./db";
+import {
+  PlatformUserRepository,
+  MhsHireRelationshipRepository,
+} from "./db/repositories";
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -128,4 +133,40 @@ ipcMain.handle("backend:fetch", async (_event, path: string, options?: RequestIn
   const base = process.env["BACKEND_URL"] ?? "http://localhost:8000";
   const res = await fetch(`${base}${path}`, options);
   return res.json();
+});
+
+// -------------------------------------------------------
+// IPC: 数据库操作
+// -------------------------------------------------------
+ipcMain.handle("db:platform-user-upsert", async (_event, user) => {
+  const db = getDb();
+  const repo = new PlatformUserRepository(db);
+  return repo.upsert(user);
+});
+
+ipcMain.handle(
+  "db:platform-user-find",
+  async (_event, platform: string, platformUserId: string) => {
+    const db = getDb();
+    const repo = new PlatformUserRepository(db);
+    return repo.findByPlatformAndUserId(platform, platformUserId);
+  }
+);
+
+ipcMain.handle("db:platform-user-find-all", async (_event, platform?: string) => {
+  const db = getDb();
+  const repo = new PlatformUserRepository(db);
+  return repo.findAll(platform);
+});
+
+ipcMain.handle("db:mhs-hire-upsert", async (_event, rel) => {
+  const db = getDb();
+  const repo = new MhsHireRelationshipRepository(db);
+  return repo.upsert(rel);
+});
+
+ipcMain.handle("db:mhs-hire-find-all", async () => {
+  const db = getDb();
+  const repo = new MhsHireRelationshipRepository(db);
+  return repo.findAll();
 });

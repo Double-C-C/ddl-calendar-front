@@ -1,3 +1,7 @@
+/**
+ * @description 通用浏览器数据抓取器
+ */
+
 import type { Page } from "playwright";
 
 import type {
@@ -6,6 +10,9 @@ import type {
   BrowserSessionStatus,
 } from "../../types/platform/browser-platform";
 
+/**
+ * @description 通用会话封装器, 用于保持会话状态
+ */
 interface BrowserPlatformSessionAdapter {
   /**
    * @description 返回具有登录状态的后台页
@@ -15,6 +22,9 @@ interface BrowserPlatformSessionAdapter {
   readSessionStatus: () => BrowserSessionStatus;
 }
 
+/**
+ * @description 通用数据抓取器
+ */
 export class BrowserPlatformFetcher {
   private readonly platformLabel: string;
 

@@ -45,7 +45,7 @@ const migrations: Migration[] = [
           id integer primary key autoincrement,
           platform_user_id text not null,
           relationship_id integer not null,
-          project id integer not null,
+          project_id integer not null,
           state text,
           deadline text,
           total_price real,
